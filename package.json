@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "vitest run",
     "gen:seed": "node scripts/gen-seed.mjs",
-    "gen:setup": "node scripts/build-setup.mjs"
+    "gen:setup": "node scripts/build-setup.mjs",
+    "sync:matches": "node scripts/sync-matches.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

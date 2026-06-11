@@ -9,7 +9,7 @@ Reihenfolge einhalten: **Supabase → Brevo-SMTP → Vercel → Rauchtest.**
 
 ### 1.1 Projekt anlegen
 1. https://supabase.com → **Sign in** → **New project**.
-2. Organisation wählen, Name: `krm-tipparena`, **Database Password** generieren lassen (gut wegspeichern), Region: **Central EU (Frankfurt)**.
+2. Organisation wählen, Name: `krm-tipp-arena`, **Database Password** generieren lassen (gut wegspeichern), Region: **Central EU (Frankfurt)**.
 3. **Create new project** klicken, ~2 Min warten bis „Project is ready“.
 
 ### 1.2 Datenbank einspielen (ein einziges Script)
@@ -22,8 +22,8 @@ Reihenfolge einhalten: **Supabase → Brevo-SMTP → Vercel → Rauchtest.**
 ### 1.3 Auth konfigurieren
 1. **Authentication → Sign In / Up → Auth Providers → Email**: eingeschaltet lassen, **„Confirm email“ AUS** (Magic Link reicht). Speichern.
 2. **Authentication → URL Configuration**:
-   - **Site URL**: `https://krm-tipparena.vercel.app` (bzw. deine finale URL — nach Teil 3 ggf. zurückkommen und exakt eintragen!)
-   - **Redirect URLs** → Add URL: `https://krm-tipparena.vercel.app/**` und zusätzlich `http://localhost:3000/**` (für lokale Tests). Speichern.
+   - **Site URL**: `https://krm-tipp-arena.vercel.app` (bzw. deine finale URL — nach Teil 3 ggf. zurückkommen und exakt eintragen!)
+   - **Redirect URLs** → Add URL: `https://krm-tipp-arena.vercel.app/**` und zusätzlich `http://localhost:3000/**` (für lokale Tests). Speichern.
 3. **Authentication → Rate Limits**: Standardwerte sind okay (der eigentliche Engpass fällt mit Custom SMTP weg, siehe 1.4).
 
 ### 1.4 🚨 LAUNCH-BLOCKER: Custom SMTP (Brevo) in Supabase Auth
@@ -42,26 +42,43 @@ Ohne diesen Schritt limitiert Supabase Magic-Link-Mails auf ~2–4/Stunde — di
 5. Wichtig in **Brevo**: Die Absender-Adresse `e.kruschitz@krm-recycling.com` muss dort als verifizierter Sender bestätigt sein (Brevo → Senders & Domains), sonst lehnt Brevo den Versand ab.
 6. Danach **Authentication → Rate Limits**: „Rate limit for sending emails“ auf z. B. **100/Stunde** erhöhen (geht erst nach Aktivierung von Custom SMTP).
 
-### 1.5 Magic-Link-Mail-Template (DE+HR in einer Mail)
+### 1.5 Magic-Link-Mail-Template (DE+HR, scanner-fest)
+⚠️ Wichtig: Dieses Template nutzt `{{ .TokenHash }}` + Zwischenseite `/auth/confirm` statt
+`{{ .ConfirmationURL }}` — Firmen-Mail-Scanner, die Links vorab aufrufen, können den Login
+so NICHT mehr verbrauchen. Zusätzlich enthält die Mail den 6-stelligen Code `{{ .Token }}`
+als zweiten Anmeldeweg.
+
 1. **Authentication → Emails → Templates** (bzw. „Email Templates“) → Reiter **Magic Link**.
 2. **Subject**: `⚽ Dein Login-Link / Tvoj link za prijavu — KRM Tipp-Arena 26`
 3. **Body (Source/HTML)** ersetzen durch:
 
 ```html
 <h2>⚽ KRM Tipp-Arena 26</h2>
-<p><strong>Hallo!</strong> Tippe auf den Button, um dich anzumelden — kein Passwort nötig.</p>
-<p><strong>Bok!</strong> Klikni na gumb za prijavu — lozinka nije potrebna.</p>
+<p><strong>Hallo!</strong> Tippe auf den Button und bestätige auf der nächsten Seite — kein Passwort nötig.</p>
+<p><strong>Bok!</strong> Klikni na gumb i potvrdi na sljedećoj stranici — lozinka nije potrebna.</p>
 <p style="margin:24px 0;">
-  <a href="{{ .ConfirmationURL }}"
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
      style="background:#2a743c;color:#fff;padding:14px 28px;border-radius:10px;
             text-decoration:none;font-weight:bold;display:inline-block;">
     Anmelden / Prijava
   </a>
 </p>
-<p style="color:#666;font-size:13px;">Der Link ist 1 Stunde gültig. / Link vrijedi 1 sat.<br>
+<p style="margin:16px 0 4px;color:#333;font-size:14px;">
+  Oder gib diesen Code in der App ein / Ili upiši ovaj kod u aplikaciji:
+</p>
+<p style="margin:0 0 16px;">
+  <span style="display:inline-block;background:#f0f9f1;border:2px solid #2a743c;border-radius:10px;
+               padding:10px 22px;font-size:28px;font-weight:bold;letter-spacing:6px;color:#193d24;">
+    {{ .Token }}
+  </span>
+</p>
+<p style="color:#666;font-size:13px;">Link und Code sind 1 Stunde gültig. / Link i kod vrijede 1 sat.<br>
 Falls du das nicht warst, ignoriere diese Mail. / Ako ovo nisi bio ti, zanemari ovaj e-mail.</p>
 ```
 4. **Save**.
+5. Gegenprüfen unter **Authentication → URL Configuration**:
+   - **Site URL** = `https://krm-tipp-arena.vercel.app` (wird im Template als `{{ .SiteURL }}` verwendet!)
+   - **Redirect URLs** enthält `https://krm-tipp-arena.vercel.app/**` (deckt `/auth/confirm` ab) und `http://localhost:3000/**`.
 
 ### 1.6 API-Keys notieren
 **Project Settings → API**:
@@ -94,7 +111,7 @@ Vercel deployt am bequemsten aus einem Git-Repo:
    | `NEXT_PUBLIC_SUPABASE_URL` | aus 1.6 |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | aus 1.6 |
    | `SUPABASE_SERVICE_ROLE_KEY` | aus 1.6 (⚠️ geheim) |
-   | `NEXT_PUBLIC_SITE_URL` | `https://krm-tipparena.vercel.app` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://krm-tipp-arena.vercel.app` |
    | `ADMIN_EMAIL` | `e.kruschitz@krm-recycling.com` |
    | `SMTP_HOST` | `smtp-relay.brevo.com` |
    | `SMTP_PORT` | `587` |
@@ -104,7 +121,7 @@ Vercel deployt am bequemsten aus einem Git-Repo:
    | `CRON_SECRET` | langer Zufallsstring, z. B. aus https://generate-secret.vercel.app/32 |
 
 4. **Deploy** klicken (~2 Min). 
-5. **Wunsch-URL setzen:** Project → **Settings → Domains** → `krm-tipparena.vercel.app` eintragen (falls frei) → Add.
+5. **Wunsch-URL setzen:** Project → **Settings → Domains** → `krm-tipp-arena.vercel.app` eintragen (falls frei) → Add.
 6. Falls die finale URL anders lautet: in **Supabase → Authentication → URL Configuration** Site URL + Redirect URL entsprechend korrigieren UND `NEXT_PUBLIC_SITE_URL` in Vercel anpassen (Settings → Environment Variables → Edit → Redeploy).
 7. Der tägliche Reminder-Cron (07:00 MESZ) ist über `vercel.json` automatisch aktiv (Vercel → Project → Settings → Cron Jobs zum Prüfen).
 
@@ -112,7 +129,7 @@ Vercel deployt am bequemsten aus einem Git-Repo:
 
 ## Teil 4 — Rauchtest (≈ 5 Min)
 
-1. `https://krm-tipparena.vercel.app` am **Handy** öffnen → Login-Seite (DE+HR) erscheint.
+1. `https://krm-tipp-arena.vercel.app` am **Handy** öffnen → Login-Seite (DE+HR) erscheint.
 2. Mit **e.kruschitz@krm-recycling.com** anmelden → Magic-Link-Mail kommt (von deiner Brevo-Adresse!) → Link öffnen.
 3. Onboarding durchlaufen (Sprache → Alias → Pot → Bonusfragen) → Tipp-Tab erscheint, 104 Spiele, Eröffnungsspiel „Heute 21:00“.
 4. Einen Tipp setzen → grünes ✓ (Autosave). Seite neu laden → Tipp ist da.

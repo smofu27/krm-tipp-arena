@@ -1,0 +1,44 @@
+{
+  "name": "KRM Tipp-Arena — Ergebnis-Sync alle 10 Min (17–07 MESZ)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "*/10 15-23,0-5 * * *" }
+          ]
+        }
+      },
+      "id": "schedule-sync",
+      "name": "Alle 10 Min (15–05 UTC)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://krm-tipp-arena.vercel.app/api/cron/sync-results",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-cron-key", "value": "DEIN_CRON_SECRET" }
+          ]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "id": "http-sync",
+      "name": "POST sync-results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Alle 10 Min (15–05 UTC)": {
+      "main": [[{ "node": "POST sync-results", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "timezone": "UTC" },
+  "_kommentar": "Import: n8n → Workflows → Import from File. Danach DEIN_CRON_SECRET im HTTP-Node ersetzen und Workflow aktivieren. Der tägliche Reminder läuft bereits über Vercel-Cron — falls gewünscht, diesen Workflow duplizieren: Cron '0 5 * * *', URL .../api/cron/daily-reminder."
+}
